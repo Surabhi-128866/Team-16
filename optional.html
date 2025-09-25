@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Habitat Analyser</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800&display=swap');
+        body {
+            background: linear-gradient(to bottom right, #f8fafc, #e2e8f0);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        h1, h2 {
+            font-family: 'Poppins', sans-serif;
+        }
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 9999px;
+            color: white;
+            font-size: 0.75rem;
+            line-height: 1rem;
+        }
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Page transition animation */
+        .page-transition {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 lg:p-8">
+
+    <!-- Start Page -->
+    <div id="start-page" class="w-full max-w-2xl bg-white p-8 sm:p-12 rounded-3xl shadow-2xl flex flex-col items-center justify-center text-center transition-all duration-500 page-transition">
+        <h1 class="text-4xl sm:text-5xl font-extrabold text-gray-800 tracking-tight mb-4">Urban Habitat Analyser</h1>
+        <p class="text-gray-500 mb-8 text-base sm:text-lg">Discover and compare the living conditions of urban centers around the globe.</p>
+        <button id="startButton" class="bg-blue-600 text-white px-8 py-3 rounded-full font-bold hover:bg-blue-700 transition-colors shadow-lg hover:shadow-xl transform hover:scale-105">
+            Start Analysing
+        </button>
+    </div>
+
+    <!-- Main Page (hidden by default) -->
+    <main id="main-page" class="w-full max-w-6xl bg-white p-6 sm:p-8 lg:p-12 rounded-3xl shadow-2xl transition-all duration-500 hidden page-transition">
+        <div class="text-center mb-6 sm:mb-8">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800 tracking-tight">Urban Habitat Analyser</h1>
+            <p class="mt-2 text-gray-500 text-sm sm:text-base">A simple tool to compare urban habitats based on key metrics.</p>
+        </div>
+
+        <!-- Search and Sort Section -->
+        <div class="flex flex-col md:flex-row items-center justify-between mb-8 space-y-4 md:space-y-0 md:space-x-4">
+            <div class="relative flex-1 w-full">
+                <input type="text" id="searchInput" placeholder="Search for a location..." class="w-full p-3 pl-10 pr-4 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm sm:text-base">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 w-full md:w-auto justify-center md:justify-start">
+                <span class="text-gray-600 font-medium whitespace-nowrap text-sm sm:text-base">Sort by:</span>
+                <select id="sortSelect" class="p-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm sm:text-base">
+                    <option value="none">None</option>
+                    <option value="population">Population</option>
+                    <option value="greenSpace">Green Space</option>
+                    <option value="crimeRate">Crime Rate</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- City Cards Container - This will be populated by JavaScript -->
+        <div id="city-cards" class="card-container"></div>
+    </main>
+
+    <!-- Detail Page (hidden by default) -->
+    <div id="detail-page" class="w-full max-w-4xl bg-white p-8 sm:p-12 rounded-3xl shadow-2xl transition-all duration-500 hidden page-transition">
+        <button id="backButton" class="text-gray-500 hover:text-gray-700 mb-6 flex items-center transform hover:scale-105 transition-transform">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Go Back
+        </button>
+        <div class="text-center mb-6">
+            <h2 id="detail-title" class="text-3xl sm:text-4xl font-bold text-gray-800 tracking-tight"></h2>
+            <p id="detail-population" class="text-gray-600 mt-2 text-base sm:text-lg"></p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            <!-- Key Metrics and Overview -->
+            <div class="bg-blue-50 p-6 rounded-xl shadow-inner">
+                <h3 class="text-xl font-semibold text-blue-700 mb-2">Key Metrics</h3>
+                <p class="text-gray-700"><span class="font-bold">Green Space:</span> <span id="detail-greenSpace"></span></p>
+                <p class="text-gray-700"><span class="font-bold">Crime Rate:</span> <span id="detail-crimeRate"></span></p>
+                <p class="text-gray-700"><span class="font-bold">Schools:</span> <span id="detail-schools"></span></p>
+                <p class="text-gray-700"><span class="font-bold">Shops:</span> <span id="detail-shops"></span></p>
+            </div>
+            <div class="bg-blue-50 p-6 rounded-xl shadow-inner">
+                <h3 class="text-xl font-semibold text-blue-700 mb-2">Overview</h3>
+                <p id="detail-description" class="text-gray-700 leading-relaxed"></p>
+            </div>
+        </div>
+        
+        <!-- New Section: Famous Places & Hospitals -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mt-6">
+            <div class="bg-purple-50 p-6 rounded-xl shadow-inner">
+                <h3 class="text-xl font-semibold text-purple-700 mb-2">Famous Places</h3>
+                <p id="detail-famous-places" class="text-gray-700 leading-relaxed"></p>
+                <!-- Image tag for famous place -->
+                <img id="famous-place-image" class="mt-4 w-full rounded-xl shadow-lg" src="f1.png" alt="Famous place in the city">
+            </div>
+            <div class="bg-red-50 p-6 rounded-xl shadow-inner">
+                <h3 class="text-xl font-semibold text-red-700 mb-2">Hospitals</h3>
+                <p id="detail-hospitals" class="text-gray-700 leading-relaxed"></p>
+            </div>
+        </div>
+
+        <!-- Map View Section -->
+        <div class="bg-gray-100 p-6 rounded-xl shadow-inner text-center mt-6">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Map View</h3>
+            <img id="detail-map-image" class="w-full rounded-xl shadow-lg" src="" alt="Map view of the city">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const startPage = document.getElementById('start-page');
+            const mainPage = document.getElementById('main-page');
+            const detailPage = document.getElementById('detail-page');
+            const startButton = document.getElementById('startButton');
+            const backButton = document.getElementById('backButton');
+            const searchInput = document.getElementById('searchInput');
+            const sortSelect = document.getElementById('sortSelect');
+            const cityCardsContainer = document.getElementById('city-cards');
+            
+            // Detail Page elements
+            const detailTitle = document.getElementById('detail-title');
+            const detailPopulation = document.getElementById('detail-population');
+            const detailGreenSpace = document.getElementById('detail-greenSpace');
+            const detailCrimeRate = document.getElementById('detail-crimeRate');
+            const detailSchools = document.getElementById('detail-schools');
+            const detailShops = document.getElementById('detail-shops');
+            const detailDescription = document.getElementById('detail-description');
+            const detailMapImage = document.getElementById('detail-map-image');
+            const detailHospitals = document.getElementById('detail-hospitals');
+            const detailFamousPlaces = document.getElementById('detail-famous-places');
+            const famousPlaceImage = document.getElementById('famous-place-image');
+
+            // Master data array for all locations
+            const locations = [
+                {
+                    title: 'Central Park, New York',
+                    population: 130000,
+                    greenSpace: 82,
+                    crimeRate: 'low',
+                    schools: 'Many',
+                    shops: 'Many',
+                    description: 'This iconic area is known for its massive urban park and recreational landscape, serving as a major city center. It has a high concentration of schools and a low crime rate.',
+                    hospitals: 'NYU Langone Medical Center, Mount Sinai, NewYork-Presbyterian Hospital.',
+                    famousPlaces: 'Central Park, Metropolitan Museum of Art, Lincoln Center for the Performing Arts.'
+                    
+                },
+                {
+                    title: 'Shibuya, Tokyo',
+                    population: 500000,
+                    greenSpace: 15,
+                    crimeRate: 'very-low',
+                    schools: 'Many',
+                    shops: 'Very Many',
+                    description: 'A bustling commercial and entertainment hub with incredibly high population density and limited green space. It is renowned for its safety and abundance of shops.',
+                    hospitals: 'Jikei University Hospital, Tokyo Metropolitan Hiroo Hospital.',
+                    famousPlaces: 'Shibuya Crossing, Hachiko Statue, Meiji Jingu Shrine.'
+                },
+                {
+                    title: 'South Bank, London',
+                    population: 130000,
+                    greenSpace: 40,
+                    crimeRate: 'moderate',
+                    schools: 'Several',
+                    shops: 'Many',
+                    description: 'A cultural and residential quarter along the River Thames with a vibrant arts scene and nightlife. It has a moderate crime rate and a good number of shops.',
+                    hospitals: 'St Thomas’ Hospital, King’s College Hospital.',
+                    famousPlaces: 'London Eye, Southbank Centre, Borough Market.'
+                },
+                {
+                    title: 'Jubilee Hills, Hyderabad',
+                    population: 800000,
+                    greenSpace: 30,
+                    crimeRate: 'low',
+                    schools: 'Many',
+                    shops: 'Many',
+                    description: 'An affluent residential area known for its film industry, upscale restaurants, and lush greenery. It has a good balance of urban amenities and green spaces, with a low crime rate.',
+                    hospitals: 'Apollo Hospitals, Image Hospitals, L V Prasad Eye Institute.',
+                    famousPlaces: 'Kasu Brahmananda Reddy National Park, Durgam Cheruvu Lake.'
+                },
+                {
+                    title: 'Banjara Hills, Hyderabad',
+                    population: 750000,
+                    greenSpace: 25,
+                    crimeRate: 'low',
+                    schools: 'Many',
+                    shops: 'Many',
+                    description: 'A prime commercial and residential hub. This area is characterized by its high-end boutiques, restaurants, and a well-developed infrastructure. It is considered a very safe place with many educational institutions.',
+                    hospitals: 'Yashoda Hospitals, Care Hospitals, Basavatarakam Cancer Hospital.',
+                    famousPlaces: 'Salar Jung Museum, Lumbini Park, Qutb Shahi Tombs.'
+                },
+                {
+                    title: 'HITEC City, Hyderabad',
+                    population: 1000000,
+                    greenSpace: 10,
+                    crimeRate: 'moderate',
+                    schools: 'Some',
+                    shops: 'Many',
+                    description: 'A major technology township and a financial hub. It is the center of the information technology industry in Hyderabad, with a very high population density and a large number of offices and shops.',
+                    hospitals: 'Sunshine Hospitals, AIG Hospitals, MaxCure Hospitals.',
+                    famousPlaces: 'Cyber Towers, Shilparamam Arts & Crafts Village.'
+                },
+                {
+                    title: 'Aoyama, Tokyo',
+                    population: 80000,
+                    greenSpace: 20,
+                    crimeRate: 'very-low',
+                    schools: 'Many',
+                    shops: 'Many',
+                    description: 'A very fashionable and exclusive district known for its elegant boutiques, cafes, and restaurants. It offers a more relaxed atmosphere compared to Shibuya and is considered very safe with a good number of shops.',
+                    hospitals: 'Aoyama Hospital, Tokyo Adventist Hospital.',
+                    famousPlaces: 'Aoyama Cemetery, Nezu Museum, Meiji Memorial Picture Gallery.'
+                },
+                {
+                    title: 'Montmartre, Paris',
+                    population: 30000,
+                    greenSpace: 5,
+                    crimeRate: 'moderate',
+                    schools: 'Some',
+                    shops: 'Many',
+                    description: 'A historic district located on a large hill, known for its artistic history and bustling cafes. It is a major tourist destination with a vibrant nightlife and a moderate crime rate.',
+                    hospitals: 'Hôpital Bichat-Claude-Bernard, Groupe Hospitalier Saint-Joseph.',
+                    famousPlaces: 'Sacré-Cœur Basilica, Place du Tertre, Moulin Rouge.'
+                },
+                {
+                    title: 'Koramangala, Bangalore',
+                    population: 150000,
+                    greenSpace: 25,
+                    crimeRate: 'low',
+                    schools: 'Many',
+                    shops: 'Very Many',
+                    description: 'A major residential and commercial hub known for its tech startups, cafes, and nightlife. It is a popular residential choice for young professionals and is considered a safe area with excellent amenities.',
+                    hospitals: 'St. John\'s Medical College and Hospital, BGS Global Hospitals.',
+                    famousPlaces: 'Forum Mall, Christ University, Koramangala Indoor Stadium.'
+                }
+            ];
+
+            // Renders the cards based on a given array of data
+            function renderCards(data) {
+                cityCardsContainer.innerHTML = ''; // Clear container
+                data.forEach(location => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-gray-50 p-6 rounded-2xl shadow-md card transform transition-all duration-300 hover:scale-[1.02] hover:shadow-lg cursor-pointer';
+
+                    card.innerHTML = `
+                        <div class="flex items-center mb-4">
+                            <svg class="w-6 h-6 text-blue-500 mr-2" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                            <h2 class="text-xl font-semibold text-gray-800">${location.title}</h2>
+                        </div>
+                        <div class="space-y-2 text-gray-600">
+                            <p class="flex items-center"><span class="icon bg-red-500 mr-2">P</span>Population: ${location.population.toLocaleString()}</p>
+                            <p class="flex items-center"><span class="icon bg-green-500 mr-2">G</span>Green Space: ${location.greenSpace}%</p>
+                            <p class="flex items-center"><span class="icon bg-purple-500 mr-2">C</span>Crime Rate: ${location.crimeRate}</p>
+                            <p class="flex items-center"><span class="icon bg-blue-500 mr-2">S</span>Schools: ${location.schools}</p>
+                            <p class="flex items-center"><span class="icon bg-yellow-500 mr-2">T</span>Shops: ${location.shops}</p>
+                        </div>
+                        <hr class="my-4 border-gray-200">
+                        <p class="text-sm text-gray-500 italic">${location.description}</p>
+                    `;
+
+                    // Add click listener to the newly created card
+                    card.addEventListener('click', () => {
+                        detailTitle.textContent = location.title;
+                        detailPopulation.textContent = `Population: ${location.population.toLocaleString()}`;
+                        detailGreenSpace.textContent = `${location.greenSpace}%`;
+                        detailCrimeRate.textContent = location.crimeRate;
+                        detailSchools.textContent = location.schools;
+                        detailShops.textContent = location.shops;
+                        detailDescription.textContent = location.description;
+                        detailHospitals.textContent = location.hospitals;
+                        detailFamousPlaces.textContent = location.famousPlaces;
+                        
+                        // Set the dynamic placeholder map image URL
+                        detailMapImage.src = `https://placehold.co/600x400/87CEEB/ffffff?text=Map+of+${encodeURIComponent(location.title)}`;
+
+                        mainPage.classList.add('hidden');
+                        detailPage.classList.remove('hidden');
+                    });
+                    cityCardsContainer.appendChild(card);
+                });
+            }
+
+            // --- Navigation Logic ---
+            startButton.addEventListener('click', () => {
+                startPage.classList.add('hidden');
+                mainPage.classList.remove('hidden');
+            });
+
+            backButton.addEventListener('click', () => {
+                detailPage.classList.add('hidden');
+                mainPage.classList.remove('hidden');
+            });
+
+            // --- Sort Logic ---
+            sortSelect.addEventListener('change', (e) => {
+                const sortBy = e.target.value;
+                let sortedData = [...locations]; // Create a copy to sort
+
+                if (sortBy === 'population' || sortBy === 'greenSpace') {
+                    sortedData.sort((a, b) => a[sortBy] - b[sortBy]);
+                } else if (sortBy === 'crimeRate') {
+                    const crimeRateOrder = {'very-low': 1, 'low': 2, 'moderate': 3, 'high': 4};
+                    sortedData.sort((a, b) => crimeRateOrder[a.crimeRate] - crimeRateOrder[b.crimeRate]);
+                } else {
+                     // Default to original order by recreating the data array.
+                     sortedData = [...locations];
+                }
+                renderCards(sortedData);
+            });
+
+            // --- Search Logic ---
+            searchInput.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const filteredData = locations.filter(location =>
+                    location.title.toLowerCase().includes(searchTerm)
+                );
+                renderCards(filteredData);
+            });
+
+            // Initial render of cards on load
+            renderCards(locations);
+        });
+    </script>
+
+</body>
+</html>
